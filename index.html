@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>나 사용 설명서 - 2학년 10반 상담 웹앱</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans KR', sans-serif; background-color: #fdf2f8; -webkit-tap-highlight-color: transparent; }
+        .step-content { display: none; }
+        .step-content.active { display: block; animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .gradient-card { background: linear-gradient(135deg, #fce7f3 0%, #fda4af 100%); }
+        .input-field { width: 100%; padding: 12px; border: 1px solid #f9a8d4; border-radius: 12px; margin-top: 6px; outline: none; transition: all 0.2s; background-color: #fff; font-size: 16px; /* 모바일 줌 방지 */ }
+        .input-field:focus { border: 2px solid #ec4899; box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.1); }
+        .btn-nav { padding: 14px 24px; border-radius: 9999px; font-weight: 600; transition: all 0.2s; cursor: pointer; border: none; }
+        .btn-next { background-color: #ec4899; color: white; }
+        .btn-next:hover { background-color: #db2777; transform: scale(1.02); }
+        .btn-prev { background-color: #f9a8d4; color: white; }
+        .btn-home { background-color: #94a3b8; color: white; }
+        .error-msg { color: #e11d48; font-size: 0.85rem; margin-top: 4px; display: none; font-weight: 500; }
+        
+        /* 결과 카드 스타일 */
+        #cardNews { width: 100%; max-width: 600px; margin: 0 auto; }
+        .res-item { background-color: rgba(255, 255, 255, 0.5); border-radius: 12px; padding: 12px; margin-bottom: 10px; border: 1px solid rgba(255, 255, 255, 0.3); }
+        .res-q { font-size: 0.75rem; color: #be185d; font-weight: 700; margin-bottom: 2px; }
+        .res-a { font-size: 0.9rem; color: #1f2937; line-height: 1.4; }
+
+        /* 로딩 레이어 */
+        #loadingLayer { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 9999; flex-direction: column; align-items: center; justify-content: center; color: white; }
+        .spinner { width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #ec4899; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 10px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4 md:p-8">
+
+    <div id="loadingLayer">
+        <div class="spinner"></div>
+        <p class="font-bold">설명서를 만드는 중입니다...</p>
+        <p class="text-xs mt-2 opacity-80">잠시만 기다려 주세요.</p>
+    </div>
+
+    <!-- Header -->
+    <header class="w-full max-w-2xl bg-white shadow-sm rounded-2xl p-5 mb-6 text-center border-b-4 border-pink-400">
+        <h1 class="text-2xl font-bold text-pink-600 mb-1">📖 나 사용 설명서 (2학년 10반)</h1>
+        <p class="text-xs md:text-sm text-gray-500 font-medium">"모든 항목을 정성껏 작성해 주세요! 선생님만 보시는 비밀 기록입니다."</p>
+    </header>
+
+    <!-- Main Section -->
+    <main class="w-full max-w-2xl bg-white rounded-3xl shadow-xl overflow-hidden mb-8">
+        
+        <div class="w-full h-2.5 bg-pink-50">
+            <div id="progressBar" class="h-full bg-pink-500 transition-all duration-500" style="width: 16.6%;"></div>
+        </div>
+
+        <form id="guideForm" class="p-6 md:p-10" onsubmit="return false;">
+            
+            <!-- 1. 기본 정보 -->
+            <section id="step1" class="step-content active">
+                <div class="flex items-center gap-2 mb-6">
+                    <span class="bg-pink-100 text-pink-600 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm">1</span>
+                    <h2 class="text-xl font-bold text-gray-800">기본 정보</h2>
+                </div>
+                <div class="space-y-5">
+                    <div>
+                        <label class="text-sm font-bold text-gray-600">학번 (5자리, 예: 21001)</label>
+                        <input type="tel" name="studentId" id="studentId" placeholder="21001" class="input-field" maxlength="5">
+                        <p class="error-msg">정확한 학번 5자리를 입력해 주세요.</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-bold text-gray-600">이름</label>
+                        <input type="text" name="name" placeholder="이름을 입력하세요" class="input-field">
+                        <p class="error-msg">이름을 입력해 주세요.</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-bold text-gray-600">나를 드러내는 키워드나 별명</label>
+                        <input type="text" name="nickname" placeholder="별명을 입력하세요" class="input-field">
+                        <p class="error-msg">별명을 입력해 주세요.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. 나의 일상 -->
+            <section id="step2" class="step-content">
+                <div class="flex items-center gap-2 mb-6">
+                    <span class="bg-pink-100 text-pink-600 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm">2</span>
+                    <h2 class="text-xl font-bold text-gray-800">나의 일상</h2>
+                </div>
+                <div class="space-y-5">
+                    <div>
+                        <label class="text-sm font-bold text-gray-600 block mb-2">오늘 아침 식사를 했나요?</label>
+                        <div class="flex gap-6">
+                            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="breakfast" value="먹음" checked class="w-4 h-4 accent-pink-500"> 먹음</label>
+                            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="breakfast" value="안 먹음" class="w-4 h-4 accent-pink-500"> 안 먹음</label>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-sm font-bold text-gray-600">등교 방법 및 소요 시간</label>
+                        <input type="text" name="commute" placeholder="예: 도보 10분" class="input-field">
+                        <p class="error-msg">등교 방법을 입력해 주세요.</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-bold text-gray-600">방과 후 주요 일정 (요일별/학원/취미 등)</label>
+                        <textarea name="afterSchool" placeholder="일정을 입력하세요" class="input-field h-24 resize-none"></textarea>
+                        <p class="error-msg">일정을 입력해 주세요.</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-bold text-gray-600">평균 취침 시간</label>
+                        <input type="time" name="sleepTime" class="input-field">
+                        <p class="error-msg">취침 시간을 선택해 주세요.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. 가족 및 환경 -->
+            <section id="step3" class="step-content">
+                <div class="flex items-center gap-2 mb-6">
+                    <span class="bg-pink-100 text-pink-600 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm">3</span>
+                    <h2 class="text-xl font-bold text-gray-800">가족 및 환경</h2>
+                </div>
+                <div class="space-y-5">
+                    <div>
+                        <label class="text-sm font-bold text-gray-600 block mb-2">가족 관계 및 친밀도</label>
+                        <div class="flex gap-6">
+                            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="familyBond" value="상" checked class="w-4 h-4 accent-pink-500"> 상</label>
+                            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="familyBond" value="중" class="w-4 h-4 accent-pink-500"> 중</label>
+                            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="familyBond" value="하" class="w-4 h-4 accent-pink-500"> 하</label>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-sm font-bold text-gray-600">가족 특징 및 바라는 점 (누구와 친한지 등 구체적으로)</label>
+                        <textarea name="familyNote" placeholder="" class="input-field h-32 resize-none"></textarea>
+                        <p class="error-msg">내용을 입력해 주세요.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. 학교 생활 -->
+            <section id="step4" class="step-content">
+                <div class="flex items-center gap-2 mb-6">
+                    <span class="bg-pink-100 text-pink-600 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm">4</span>
+                    <h2 class="text-xl font-bold text-gray-800">학교 생활</h2>
+                </div>
+                <div class="space-y-5">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-sm font-bold text-gray-600">좋아하는 과목</label>
+                            <input type="text" name="likeSubject" placeholder="" class="input-field">
+                            <p class="error-msg">내용을 입력해 주세요.</p>
+                        </div>
+                        <div>
+                            <label class="text-sm font-bold text-gray-600">싫어하는 과목</label>
+                            <input type="text" name="dislikeSubject" placeholder="" class="input-field">
+                            <p class="error-msg">내용을 입력해 주세요.</p>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-sm font-bold text-gray-600">이런 담임 선생님이 좋아요</label>
+                        <input type="text" name="teacherOpinion" placeholder="" class="input-field">
+                        <p class="error-msg">내용을 입력해 주세요.</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-bold text-gray-600">올해 꼭 해보고 싶은 학급 역할</label>
+                        <input type="text" name="classRole" placeholder="" class="input-field">
+                        <p class="error-msg">역할을 입력해 주세요.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. 자아 인식 -->
+            <section id="step5" class="step-content">
+                <div class="flex items-center gap-2 mb-6">
+                    <span class="bg-pink-100 text-pink-600 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm">5</span>
+                    <h2 class="text-xl font-bold text-gray-800">자아 인식</h2>
+                </div>
+                <div class="space-y-5">
+                    <div>
+                        <label class="text-sm font-bold text-gray-600">나의 장점과 고치고 싶은 점</label>
+                        <textarea name="selfAnalysis" placeholder="장점과 단점을 적어주세요" class="input-field h-24 resize-none"></textarea>
+                        <p class="error-msg">내용을 입력해 주세요.</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-bold text-gray-600">남들이 보는 나 vs 실제 나의 모습</label>
+                        <input type="text" name="twoFaces" placeholder="차이점을 적어주세요" class="input-field">
+                        <p class="error-msg">내용을 입력해 주세요.</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-bold text-gray-600">요즘 나의 가장 큰 걱정거리</label>
+                        <input type="text" name="worries" placeholder="걱정거리를 적어주세요" class="input-field">
+                        <p class="error-msg">내용을 입력해 주세요.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. 선생님께 -->
+            <section id="step6" class="step-content">
+                <div class="flex items-center gap-2 mb-6">
+                    <span class="bg-pink-100 text-pink-600 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm">6</span>
+                    <h2 class="text-xl font-bold text-gray-800">선생님께</h2>
+                </div>
+                <div class="space-y-5">
+                    <div>
+                        <label class="text-sm font-bold text-gray-600">담임 선생님께 하고 싶은 말 (주의사항, 부탁 등)</label>
+                        <textarea name="toTeacher" placeholder="" class="input-field h-32 resize-none"></textarea>
+                        <p class="error-msg">내용을 입력해 주세요.</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-bold text-gray-600">올해의 다짐 한마디</label>
+                        <input type="text" name="resolution" placeholder="다짐을 적어주세요" class="input-field">
+                        <p class="error-msg">다짐을 입력해 주세요.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 결과 단계 -->
+            <section id="resultStep" class="step-content">
+                <div id="cardNews" class="gradient-card rounded-3xl p-6 shadow-xl text-gray-800 relative overflow-hidden mx-auto border-4 border-white">
+                    <div class="text-center mb-6">
+                        <h3 class="text-3xl font-black text-pink-900 mb-1">나 사용 설명서</h3>
+                        <div class="flex justify-center gap-2 text-pink-700 font-bold text-sm">
+                            <span id="res-id">21000</span>
+                            <span id="res-name">홍길동</span>
+                            <span id="res-nickname" class="italic">#별명</span>
+                        </div>
+                    </div>
+
+                    <!-- 전체 질문/답변 리스트 -->
+                    <div id="res-list" class="space-y-1">
+                        <!-- JS에서 동적으로 생성됨 -->
+                    </div>
+
+                    <div class="mt-8 pt-4 border-t border-white/40 text-center">
+                        <p class="text-[10px] text-pink-900 font-bold opacity-70">2026 신원중학교 교사 허인선</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row justify-center gap-3 mt-8">
+                    <button type="button" id="btnImgSave" onclick="downloadImage()" class="btn-nav bg-indigo-500 text-white shadow-lg">PNG 이미지 저장</button>
+                    <button type="button" id="btnPdfSave" onclick="downloadPDF()" class="btn-nav bg-rose-500 text-white shadow-lg">PDF 문서 저장</button>
+                </div>
+                <p class="text-[10px] text-center mt-4 text-gray-400 leading-tight">※ 모바일에서 다운로드가 안 될 경우,<br>이미지를 2초간 길게 눌러 '이미지 저장'을 선택해 주세요.</p>
+            </section>
+
+        </form>
+
+        <!-- 내비게이션 -->
+        <footer id="navFooter" class="p-6 bg-gray-50 flex justify-between items-center border-t border-gray-100">
+            <button type="button" id="btnPrev" onclick="changeStep(-1)" class="btn-nav btn-prev hidden">이전 단계</button>
+            <button type="button" id="btnHome" onclick="location.reload()" class="btn-nav btn-home hidden">새로 만들기</button>
+            <button type="button" id="btnNext" onclick="changeStep(1)" class="btn-nav btn-next ml-auto">다음 단계</button>
+        </footer>
+    </main>
+
+    <footer class="text-center pb-10">
+        <p class="text-gray-400 text-xs font-medium">© 2026 신원중학교 교사 허인선</p>
+    </footer>
+
+    <script>
+        let currentStep = 1;
+        const totalSteps = 6;
+        const form = document.getElementById('guideForm');
+        const progressBar = document.getElementById('progressBar');
+        const btnNext = document.getElementById('btnNext');
+        const btnPrev = document.getElementById('btnPrev');
+        const btnHome = document.getElementById('btnHome');
+        const loadingLayer = document.getElementById('loadingLayer');
+
+        const questionMap = {
+            studentId: "학번",
+            name: "이름",
+            nickname: "별명",
+            breakfast: "아침 식사",
+            commute: "등교 방법",
+            afterSchool: "방과 후 일정",
+            sleepTime: "평균 취침 시간",
+            familyBond: "가족 친밀도",
+            familyNote: "우리 집 특징",
+            likeSubject: "좋아하는 과목",
+            dislikeSubject: "싫어하는 과목",
+            teacherOpinion: "좋은 담임 선생님상",
+            classRole: "희망 학급 역할",
+            selfAnalysis: "나의 장단점",
+            twoFaces: "나의 겉과 속",
+            worries: "나의 고민거리",
+            toTeacher: "선생님께 부탁하는 말",
+            resolution: "올해의 다짐"
+        };
+
+        function changeStep(n) {
+            if (n === 1 && !validateStep(currentStep)) return;
+            document.getElementById(`step${currentStep}`).classList.remove('active');
+            currentStep += n;
+            if (currentStep > totalSteps) {
+                showResult();
+                return;
+            }
+            document.getElementById(`step${currentStep}`).classList.add('active');
+            updateUI();
+            window.scrollTo(0, 0);
+        }
+
+        function validateStep(step) {
+            const currentSection = document.getElementById(`step${step}`);
+            const inputs = currentSection.querySelectorAll('input:not([type="radio"]), textarea');
+            let isValid = true;
+            inputs.forEach(input => {
+                const error = input.parentElement.querySelector('.error-msg');
+                if (input.value.trim() === '') {
+                    if (error) error.style.display = 'block';
+                    input.classList.add('border-rose-500');
+                    if (isValid) input.focus();
+                    isValid = false;
+                } else {
+                    if (error) error.style.display = 'none';
+                    input.classList.remove('border-rose-500');
+                    if (input.name === 'studentId') {
+                        if (input.value.length !== 5 || isNaN(input.value)) {
+                            if (error) error.style.display = 'block';
+                            input.classList.add('border-rose-500');
+                            isValid = false;
+                        }
+                    }
+                }
+            });
+            return isValid;
+        }
+
+        function updateUI() {
+            const percent = (currentStep / totalSteps) * 100;
+            progressBar.style.width = `${percent}%`;
+            btnPrev.classList.toggle('hidden', currentStep === 1);
+            btnNext.innerText = currentStep === totalSteps ? '설명서 완성하기' : '다음 단계';
+        }
+
+        function showResult() {
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+            document.getElementById('res-id').innerText = data.studentId;
+            document.getElementById('res-name').innerText = data.name;
+            document.getElementById('res-nickname').innerText = `#${data.nickname}`;
+            const resList = document.getElementById('res-list');
+            resList.innerHTML = '';
+            const keysToShow = ['breakfast', 'commute', 'afterSchool', 'sleepTime', 'familyBond', 'familyNote', 'likeSubject', 'dislikeSubject', 'teacherOpinion', 'classRole', 'selfAnalysis', 'twoFaces', 'worries', 'toTeacher', 'resolution'];
+            keysToShow.forEach(key => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'res-item';
+                itemDiv.innerHTML = `<div class="res-q">Q. ${questionMap[key] || key}</div><div class="res-a">${data[key].replace(/\n/g, '<br>')}</div>`;
+                resList.appendChild(itemDiv);
+            });
+            document.querySelectorAll('.step-content').forEach(s => s.classList.remove('active'));
+            document.getElementById('resultStep').classList.add('active');
+            progressBar.parentElement.classList.add('hidden');
+            btnNext.classList.add('hidden');
+            btnPrev.classList.add('hidden');
+            btnHome.classList.remove('hidden');
+            sendToGAS(data);
+        }
+
+        async function sendToGAS(data) {
+            const scriptUrl = "https://script.google.com/macros/s/AKfycbyUwEVoGdEPgs5vgf4H9zISMZv4dMBE3YHpUJ_YCeFnxBK9pBvlsaurHZ7XgFBncV9sGA/exec"; 
+            if (!scriptUrl) return;
+            try {
+                await fetch(scriptUrl, { method: 'POST', mode: 'no-cors', cache: 'no-cache', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+            } catch (e) { console.error("전송 실패:", e); }
+        }
+
+        // 모바일 호환 다운로드 함수
+        function saveFile(blob, fileName) {
+            if (window.navigator && window.navigator.msSaveOrOpenBlob) {
+                window.navigator.msSaveOrOpenBlob(blob, fileName);
+            } else {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                }, 100);
+            }
+        }
+
+        function downloadImage() {
+            loadingLayer.style.display = 'flex';
+            const card = document.getElementById('cardNews');
+            
+            // 모바일 렌더링 최적화 옵션
+            html2canvas(card, { 
+                scale: 2, 
+                useCORS: true,
+                logging: false,
+                allowTaint: true,
+                backgroundColor: "#fda4af" // 그라데이션 끝 배경색 지정
+            }).then(canvas => {
+                canvas.toBlob((blob) => {
+                    saveFile(blob, `${document.getElementById('res-id').innerText}_${document.getElementById('res-name').innerText}_나사용설명서.png`);
+                    loadingLayer.style.display = 'none';
+                }, 'image/png');
+            }).catch(err => {
+                console.error(err);
+                loadingLayer.style.display = 'none';
+                alert("이미지 생성 중 오류가 발생했습니다. 다시 시도해 주세요.");
+            });
+        }
+
+        function downloadPDF() {
+            loadingLayer.style.display = 'flex';
+            const card = document.getElementById('cardNews');
+            const { jsPDF } = window.jspdf;
+            
+            html2canvas(card, { scale: 2, useCORS: true }).then(canvas => {
+                const imgData = canvas.toDataURL('image/png');
+                const pdfWidth = 210;
+                const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+                const pdf = new jsPDF('p', 'mm', [pdfWidth, pdfHeight]);
+                pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                
+                const blob = pdf.output('blob');
+                saveFile(blob, `${document.getElementById('res-id').innerText}_나사용설명서.pdf`);
+                loadingLayer.style.display = 'none';
+            }).catch(err => {
+                console.error(err);
+                loadingLayer.style.display = 'none';
+                alert("PDF 생성 중 오류가 발생했습니다.");
+            });
+        }
+    </script>
+</body>
+</html>
